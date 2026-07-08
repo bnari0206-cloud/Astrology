@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nakshatra — Your Chart, Decoded</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0A0C1F;
+    --bg-soft: #10132C;
+    --panel: #141838;
+    --panel-light: #1B2049;
+    --line: rgba(201,162,75,0.22);
+    --line-bright: rgba(201,162,75,0.5);
+    --gold: #C9A24B;
+    --gold-bright: #E6C878;
+    --rose: #B25569;
+    --moon: #F3EFE6;
+    --muted: #9694B8;
+    --muted-dim: #6E6C93;
+    --font-display: 'Cinzel', serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+    --radius: 14px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--moon);
+    font-family:var(--font-body);
+    line-height:1.55;
+    position:relative;
+    overflow-x:hidden;
+  }
+  #stars{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:radial-gradient(ellipse at 20% 10%, rgba(178,85,105,0.10), transparent 55%),
+               radial-gradient(ellipse at 80% 85%, rgba(201,162,75,0.08), transparent 55%);
+  }
+  #stars .dot{
+    position:absolute; width:2px; height:2px; border-radius:50%;
+    background:var(--moon); opacity:0.6;
+    animation: twinkle 4s ease-in-out infinite;
+  }
+  @keyframes twinkle{ 0%,100%{opacity:0.15;} 50%{opacity:0.85;} }
+  @media (prefers-reduced-motion: reduce){
+    #stars .dot{ animation:none; opacity:0.4; }
+    *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+  }
+
+  main, header, footer{ position:relative; z-index:1; }
+
+  .site-header{
+    display:flex; justify-content:center; padding:36px 20px 0;
+  }
+  .logo{
+    font-family:var(--font-display);
+    letter-spacing:0.18em;
+    font-size:15px;
+    color:var(--gold-bright);
+    text-transform:uppercase;
+  }
+
+  .hero{
+    max-width:1080px; margin:0 auto; padding:56px 24px 40px;
+    display:grid; grid-template-columns:1.05fr 0.95fr; gap:56px; align-items:start;
+  }
+  @media (max-width:860px){ .hero{ grid-template-columns:1fr; gap:36px; padding:36px 20px; } }
+
+  .eyebrow{
+    font-family:var(--font-mono); text-transform:uppercase; letter-spacing:0.14em;
+    font-size:12px; color:var(--muted); margin:0 0 18px;
+  }
+  h1{
+    font-family:var(--font-display); font-weight:600;
+    font-size:clamp(34px, 5vw, 52px); line-height:1.08; margin:0 0 20px; color:var(--moon);
+  }
+  h1 em{ font-style:normal; color:var(--gold-bright); }
+  .lede{ color:var(--muted); font-size:16.5px; max-width:46ch; margin:0 0 22px; }
+
+  .hero-facts{ display:flex; gap:26px; margin-top:28px; flex-wrap:wrap; }
+  .hero-facts .num{ font-family:var(--font-mono); color:var(--gold-bright); font-size:22px; display:block; }
+  .hero-facts .lab{ font-size:12px; color:var(--muted-dim); text-transform:uppercase; letter-spacing:0.08em; }
+
+  .chart-form{
+    background:linear-gradient(180deg, var(--panel), var(--bg-soft));
+    border:1px solid var(--line); border-radius:var(--radius);
+    padding:28px; box-shadow:0 20px 60px rgba(0,0,0,0.35);
+  }
+  .chart-form h2{
+    font-family:var(--font-display); font-size:19px; font-weight:600; margin:0 0 4px; color:var(--moon);
+  }
+  .chart-form .sub{ font-size:13px; color:var(--muted); margin:0 0 22px; }
+  .field{ margin-bottom:16px; }
+  .field label{
+    display:block; font-size:12px; text-transform:uppercase; letter-spacing:0.07em;
+    color:var(--gold-bright); margin-bottom:7px; font-family:var(--font-mono);
+  }
+  .field input{
+    width:100%; background:rgba(255,255,255,0.03); border:1px solid var(--line);
+    border-radius:9px; padding:11px 13px; color:var(--moon); font-family:var(--font-body);
+    font-size:14.5px; outline:none; transition:border-color .15s, background .15s;
+  }
+  .field input::placeholder{ color:var(--muted-dim); }
+  .field input:focus{ border-color:var(--gold); background:rgba(201,162,75,0.06); }
+  .field input:focus-visible{ outline:2px solid var(--gold-bright); outline-offset:1px; }
+  .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .field-error{ font-size:12px; color:var(--rose); margin-top:5px; display:none; }
+  .field.invalid input{ border-color:var(--rose); }
+  .field.invalid .field-error{ display:block; }
+
+  button{ font-family:var(--font-body); cursor:pointer; }
+  #submit-btn{
+    width:100%; padding:14px 18px; margin-top:6px; border:none; border-radius:9px;
+    background:linear-gradient(135deg, var(--gold), #A9843C); color:#1a1406;
+    font-weight:600; font-size:15px; letter-spacing:0.02em;
+    transition:transform .12s, box-shadow .12s, opacity .12s;
+    box-shadow:0 8px 24px rgba(201,162,75,0.25);
+  }
+  #submit-btn:hover{ transform:translateY(-1px); box-shadow:0 12px 30px rgba(201,162,75,0.35); }
+  #submit-btn:active{ transform:translateY(0); }
+  #submit-btn:disabled{ opacity:0.55; cursor:not-allowed; transform:none; }
+  #submit-btn:focus-visible{ outline:2px solid var(--gold-bright); outline-offset:2px; }
+
+  .form-note{ font-size:11.5px; color:var(--muted-dim); text-align:center; margin:14px 0 0; }
+
+  .ghost-btn{
+    background:transparent; border:1px solid var(--line-bright); color:var(--gold-bright);
+    padding:9px 16px; border-radius:8px; font-size:13px; font-weight:500;
+  }
+  .ghost-btn:hover{ background:rgba(201,162,75,0.08); }
+
+  .hidden{ display:none !important; }
+
+  .results{ max-width:1080px; margin:0 auto; padding:20px 24px 100px; }
+  .results-header{
+    display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px;
+    border-bottom:1px solid var(--line); padding-bottom:22px; margin-bottom:34px;
+  }
+  .results-header h2{ font-family:var(--font-display); font-size:26px; margin:0 0 6px; color:var(--moon); }
+  .results-header p{ margin:0; color:var(--muted); font-size:13.5px; }
+
+  .numerology-grid{
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; margin-bottom:48px;
+  }
+  @media (max-width:700px){ .numerology-grid{ grid-template-columns:1fr; } }
+  .numcard{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:22px; position:relative; overflow:hidden;
+  }
+  .numcard::before{
+    content:""; position:absolute; top:-30px; right:-30px; width:100px; height:100px;
+    border-radius:50%; background:radial-gradient(circle, rgba(201,162,75,0.16), transparent 70%);
+  }
+  .numcard .label{ font-family:var(--font-mono); font-size:11.5px; text-transform:uppercase; letter-spacing:0.08em; color:var(--gold-bright); }
+  .numcard .value{ font-family:var(--font-display); font-size:44px; color:var(--moon); margin:6px 0 10px; }
+  .numcard .desc{ font-size:13.5px; color:var(--muted); margin:0; }
+
+  .section-heading{
+    font-family:var(--font-display); font-size:21px; color:var(--moon); margin:0 0 6px;
+  }
+  .section-sub{ font-size:13px; color:var(--muted-dim); margin:0 0 24px; }
+
+  .chart-section{ margin-bottom:50px; }
+  #wheel-wrap{ display:flex; justify-content:center; padding:10px 0 26px; }
+  #wheel-wrap svg{ max-width:420px; width:100%; height:auto; }
+
+  .info-grid{
+    display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:6px;
+  }
+  @media (max-width:760px){ .info-grid{ grid-template-columns:repeat(2, 1fr); } }
+  .infocard{
+    background:var(--panel-light); border:1px solid var(--line); border-radius:11px;
+    padding:16px 14px; text-align:center;
+  }
+  .infocard .ilabel{ font-family:var(--font-mono); font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--gold-bright); margin-bottom:6px; }
+  .infocard .ivalue{ font-family:var(--font-display); font-size:17px; color:var(--moon); }
+  .infocard .isub{ font-size:11px; color:var(--muted-dim); margin-top:3px; }
+
+  .loading-block{ text-align:center; padding:50px 10px; }
+  .spinner{
+    width:34px; height:34px; margin:0 auto 16px; border-radius:50%;
+    border:2px solid var(--line); border-top-color:var(--gold-bright);
+    animation:spin 0.9s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  #loading-text{ font-family:var(--font-mono); font-size:13px; color:var(--muted); }
+
+  .error-block{ text-align:center; padding:40px 20px; background:var(--panel); border:1px solid rgba(178,85,105,0.4); border-radius:var(--radius); }
+  .error-block p{ color:var(--muted); font-size:14px; margin:0 0 16px; }
+  .error-block .err-title{ color:var(--rose); font-weight:600; margin-bottom:6px; }
+
+  .fallback-notice{
+    display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    background:rgba(201,162,75,0.08); border:1px solid var(--line); border-radius:10px;
+    padding:12px 16px; margin-bottom:20px; font-size:12.5px; color:var(--muted);
+  }
+
+  .reading-grid{
+    display:grid; grid-template-columns:repeat(2, 1fr); gap:18px;
+  }
+  @media (max-width:760px){ .reading-grid{ grid-template-columns:1fr; } }
+  .rcard{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:24px;
+  }
+  .rcard h4{
+    font-family:var(--font-mono); text-transform:uppercase; letter-spacing:0.08em; font-size:12px;
+    color:var(--gold-bright); margin:0 0 10px;
+  }
+  .rcard p{ margin:0; font-size:14.5px; color:var(--moon); opacity:0.92; }
+  .rcard.wide{ grid-column:1 / -1; }
+
+  .lucky-strip{
+    display:flex; flex-wrap:wrap; gap:12px; margin:8px 0 30px;
+  }
+  .chip{
+    background:var(--panel-light); border:1px solid var(--line); border-radius:999px;
+    padding:9px 16px; font-size:12.5px; color:var(--moon); display:flex; gap:6px; align-items:center;
+  }
+  .chip b{ color:var(--gold-bright); font-family:var(--font-mono); font-weight:600; }
+
+  .location-hint{ font-size:11.5px; color:var(--muted-dim); margin-top:-10px; margin-bottom:20px; }
+
+  footer{ text-align:center; padding:30px 20px 46px; }
+  footer p{ font-size:11.5px; color:var(--muted-dim); max-width:560px; margin:0 auto; }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<header class="site-header">
+  <div class="logo">✦ Nakshatra</div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Vedic Astrology · Numerology</p>
+      <h1>Your birth chart,<br><em>decoded.</em></h1>
+      <p class="lede">Nakshatra calculates real planetary positions for the moment you were born — Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Rahu and Ketu — places them sidereally in your twelve houses, and reads what that means for your love life, career, and the years ahead.</p>
+      <div class="hero-facts">
+        <div><span class="num">9</span><span class="lab">Grahas computed</span></div>
+        <div><span class="num">27</span><span class="lab">Nakshatras</span></div>
+        <div><span class="num">120</span><span class="lab">Year dasha cycle</span></div>
+      </div>
+    </div>
+
+    <form id="birth-form" class="chart-form" novalidate>
+      <h2>Cast your chart</h2>
+      <p class="sub">Every field sharpens the calculation.</p>
+
+      <div class="field" id="field-name">
+        <label for="full-name">Full name</label>
+        <input type="text" id="full-name" placeholder="e.g. Ananya Sharma" autocomplete="name">
+        <div class="field-error">Enter the name you go by.</div>
+      </div>
+
+      <div class="field-row">
+        <div class="field" id="field-dob">
+          <label for="dob">Date of birth</label>
+          <input type="date" id="dob">
+          <div class="field-error">Pick a valid past date.</div>
+        </div>
+        <div class="field" id="field-tob">
+          <label for="tob">Time of birth</label>
+          <input type="time" id="tob">
+          <div class="field-error">Enter your birth time.</div>
+        </div>
+      </div>
+
+      <div class="field" id="field-place">
+        <label for="place">Place of birth</label>
+        <input type="text" id="place" placeholder="City, Country" autocomplete="off">
+        <div class="field-error">Enter a city and country.</div>
+      </div>
+
+      <button type="submit" id="submit-btn">Reveal My Chart</button>
+      <p class="form-note">Real planetary positions, calculated for your exact birth details — for reflection, not fact.</p>
+    </form>
+  </section>
+
+  <section id="results" class="results hidden">
+    <div class="results-header">
+      <div>
+        <h2 id="results-name">—</h2>
+        <p id="results-meta">—</p>
+      </div>
+      <button id="reset-btn" class="ghost-btn" type="button">Cast another chart</button>
+    </div>
+
+    <div class="numerology-grid" id="numerology-grid"></div>
+
+    <div class="chart-section">
+      <h3 class="section-heading">Your planetary houses</h3>
+      <p class="section-sub" id="asc-line">—</p>
+      <div id="wheel-wrap"></div>
+
+      <div class="info-grid" id="info-grid"></div>
+      <p class="location-hint" id="location-hint"></p>
+    </div>
+
+    <div class="chart-section">
+      <h3 class="section-heading">Your reading</h3>
+      <p class="section-sub" id="nakshatra-line">—</p>
+
+      <div class="fallback-notice hidden" id="fallback-notice">
+        <span>Showing a template reading built from your real chart — the AI interpretation service didn't respond in time.</span>
+        <button id="retry-live-btn" class="ghost-btn" type="button">Try AI reading</button>
+      </div>
+
+      <div class="lucky-strip" id="lucky-strip"></div>
+
+      <div class="loading-block" id="chart-loading">
+        <div class="spinner"></div>
+        <p id="loading-text">Aligning the nine grahas…</p>
+      </div>
+
+      <div class="error-block hidden" id="chart-error">
+        <p class="err-title">Something went wrong.</p>
+        <p>Nakshatra couldn't put together a reading. Your chart and numerology above are still accurate.</p>
+        <button id="retry-btn" class="ghost-btn" type="button">Try again</button>
+      </div>
+
+      <div class="reading-grid hidden" id="reading-grid"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Nakshatra computes real sidereal planetary positions (Lahiri ayanamsa), whole-sign houses, and Vimshottari dasha from your birth details, then pairs them with numerology and an AI-written interpretation — offered for reflection and entertainment, not as scientific or financial advice.</p>
+</footer>
+
+<script>
+(function(){
+
+  /* ---------- background stars ---------- */
+  const starsEl = document.getElementById('stars');
+  const starCount = window.innerWidth < 700 ? 60 : 120;
+  const frag = document.createDocumentFragment();
+  for(let i=0;i<starCount;i++){
+    const dEl = document.createElement('div');
+    dEl.className = 'dot';
+    dEl.style.left = (Math.random()*100)+'vw';
+    dEl.style.top = (Math.random()*100)+'vh';
+    dEl.style.animationDelay = (Math.random()*4)+'s';
+    dEl.style.opacity = (0.2 + Math.random()*0.6).toFixed(2);
+    frag.appendChild(dEl);
+  }
+  starsEl.appendChild(frag);
+
+  /* ================================================================
+     REAL ASTRONOMY ENGINE
+     Keplerian planetary elements (JPL/Standish low-precision, valid
+     1800-2050), a truncated lunar longitude series (Meeus Ch.47 major
+     terms), mean lunar node, Lahiri ayanamsa approximation, and the
+     standard ascendant formula from local sidereal time + latitude.
+     ================================================================ */
+
+  function normalizeDeg(d){ d = d % 360; if(d < 0) d += 360; return d; }
+  function toRad(d){ return d * Math.PI / 180; }
+  function toDeg(r){ return r * 180 / Math.PI; }
+
+  function julianDay(year, month, day, hourUT){
+    if(month <= 2){ year -= 1; month += 12; }
+    const A = Math.floor(year/100);
+    const B = 2 - A + Math.floor(A/4);
+    return Math.floor(365.25*(year+4716)) + Math.floor(30.6001*(month+1)) + day + hourUT/24 + B - 1524.5;
+  }
+
+  function solveKepler(Mrad, e){
+    let E = Mrad;
+    for(let i=0;i<60;i++){
+      const dE = (E - e*Math.sin(E) - Mrad) / (1 - e*Math.cos(E));
+      E -= dE;
+      if(Math.abs(dE) < 1e-9) break;
+    }
+    return E;
+  }
+
+  const ELEMENTS = {
+    Mercury: {a:0.38709927,adot:0.00000037, e:0.20563593,edot:0.00001906, I:7.00497902,Idot:-0.00594749, L:252.25032350,Ldot:149472.67411175, wbar:77.45779628,wbardot:0.16047689, Omega:48.33076593,Omegadot:-0.12534081},
+    Venus:   {a:0.72333566,adot:0.00000390, e:0.00677672,edot:-0.00004107, I:3.39467605,Idot:-0.00078890, L:181.97909950,Ldot:58517.81538729, wbar:131.60246718,wbardot:0.00268329, Omega:76.67984255,Omegadot:-0.27769418},
+    EarthEMB:{a:1.00000261,adot:0.00000562, e:0.01671123,edot:-0.00004392, I:-0.00001531,Idot:-0.01294668, L:100.46457166,Ldot:35999.37244981, wbar:102.93768193,wbardot:0.32327364, Omega:0.0,Omegadot:0.0},
+    Mars:    {a:1.52371034,adot:0.00001847, e:0.09339410,edot:0.00007882, I:1.84969142,Idot:-0.00813131, L:-4.55343205,Ldot:19140.30268499, wbar:-23.94362959,wbardot:0.44441088, Omega:49.55953891,Omegadot:-0.29257343},
+    Jupiter: {a:5.20288700,adot:-0.00011607, e:0.04838624,edot:-0.00013253, I:1.30439695,Idot:-0.00183714, L:34.39644051,Ldot:3034.74612775, wbar:14.72847983,wbardot:0.21252668, Omega:100.47390909,Omegadot:0.20469106},
+    Saturn:  {a:9.53667594,adot:-0.00125060, e:0.05386179,edot:-0.00050991, I:2.48599187,Idot:0.00193609, L:49.95424423,Ldot:1222.49362201, wbar:92.59887831,wbardot:-0.41897216, Omega:113.66242448,Omegadot:-0.28867794}
+  };
+
+  function heliocentric(el, T){
+    const a = el.a + el.adot*T;
+    const e = el.e + el.edot*T;
+    const I = el.I + el.Idot*T;
+    const L = el.L + el.Ldot*T;
+    const wbar = el.wbar + el.wbardot*T;
+    const Omega = el.Omega + el.Omegadot*T;
+    const w = wbar - Omega;
+    let M = normalizeDeg(L - wbar);
+    if(M > 180) M -= 360;
+    const E = solveKepler(toRad(M), e);
+    const xOrb = a*(Math.cos(E) - e);
+    const yOrb = a*Math.sqrt(1-e*e)*Math.sin(E);
+    const wr = toRad(w), Ir = toRad(I), Or = toRad(Omega);
+    const cosw=Math.cos(wr), sinw=Math.sin(wr), cosO=Math.cos(Or), sinO=Math.sin(Or), cosI=Math.cos(Ir), sinI=Math.sin(Ir);
+    const x = (cosw*cosO - sinw*sinO*cosI)*xOrb + (-sinw*cosO - cosw*sinO*cosI)*yOrb;
+    const y = (cosw*sinO + sinw*cosO*cosI)*xOrb + (-sinw*sinO + cosw*cosO*cosI)*yOrb;
+    const z = (sinw*sinI)*xOrb + (cosw*sinI)*yOrb;
+    return {x,y,z};
+  }
+
+  function planetLongitude(name, T, earthHelio){
+    const helio = heliocentric(ELEMENTS[name], T);
+    const gx = helio.x - earthHelio.x, gy = helio.y - earthHelio.y;
+    return normalizeDeg(toDeg(Math.atan2(gy, gx)));
+  }
+
+  function sunLongitude(earthHelio){
+    return normalizeDeg(toDeg(Math.atan2(-earthHelio.y, -earthHelio.x)));
+  }
+
+  const MOON_TERMS = [
+    [6.288774,2,0,1,0],[1.274027,2,0,-1,0],[0.658314,2,0,0,0],[0.213618,0,0,2,0],
+    [-0.185116,0,1,0,0],[-0.114332,0,0,0,2],[0.058793,2,0,-2,0],[0.057066,2,-1,-1,0],
+    [0.053322,2,0,1,0],[0.045758,2,-1,0,0],[-0.040923,0,1,-1,0],[-0.034720,1,0,0,0],
+    [-0.030383,0,1,1,0],[0.015327,2,0,0,-2],[-0.012528,0,0,1,2],[0.010980,0,0,1,-2],
+    [0.010675,4,0,-1,0],[0.010034,0,0,3,0],[0.008548,4,0,-2,0],[-0.007888,2,1,-1,0],
+    [-0.006766,2,1,0,0],[-0.005163,1,0,-1,0],[0.004987,1,1,0,0],[0.004036,2,-1,1,0],
+    [0.003994,2,0,2,0],[0.003861,4,0,0,0],[0.003665,2,0,-3,0],[-0.002689,1,-2,0,0],
+    [-0.002602,0,0,1,-2],[0.002390,2,-1,-2,0],[-0.002348,1,0,1,0]
+  ];
+
+  function moonLongitude(T){
+    const Lp = normalizeDeg(218.3164477 + 481267.88123421*T - 0.0015786*T*T + Math.pow(T,3)/538841 - Math.pow(T,4)/65194000);
+    const D  = normalizeDeg(297.8501921 + 445267.1114034*T - 0.0018819*T*T + Math.pow(T,3)/545868 - Math.pow(T,4)/113065000);
+    const M  = normalizeDeg(357.5291092 + 35999.0502909*T - 0.0001536*T*T + Math.pow(T,3)/24490000);
+    const Mp = normalizeDeg(134.9633964 + 477198.8675055*T + 0.0087414*T*T + Math.pow(T,3)/69699 - Math.pow(T,4)/14712000);
+    const F  = normalizeDeg(93.2720950 + 483202.0175233*T - 0.0036539*T*T - Math.pow(T,3)/3526000 + Math.pow(T,4)/863310000);
+    const d=toRad(D), m=toRad(M), mp=toRad(Mp), f=toRad(F);
+    let dL = 0;
+    MOON_TERMS.forEach(t=>{
+      const [coef,nD,nM,nMp,nF] = t;
+      dL += coef*Math.sin(nD*d + nM*m + nMp*mp + nF*f);
+    });
+    return normalizeDeg(Lp + dL);
+  }
+
+  function meanNodeLongitude(T){
+    const omega = 125.0445479 - 1934.1362891*T + 0.0020754*T*T + Math.pow(T,3)/467441 - Math.pow(T,4)/60616000;
+    return normalizeDeg(omega);
+  }
+
+  function obliquity(T){
+    return 23.439291 - 0.0130042*T - 0.00000016*T*T + 0.000000504*Math.pow(T,3);
+  }
+
+  function lahiriAyanamsa(yearDecimal){
+    return 22.4617 + (yearDecimal - 1900) * 0.013955;
+  }
+
+  function ascendantLongitude(ramcDeg, latDeg, eps){
+    const H = toRad(ramcDeg);
+    const phi = toRad(Math.max(-89.9, Math.min(89.9, latDeg)));
+    const e = toRad(eps);
+    const y = -Math.cos(H);
+    const x = Math.sin(H)*Math.cos(e) + Math.tan(phi)*Math.sin(e);
+    return normalizeDeg(toDeg(Math.atan2(y,x)));
+  }
+
+  function gmst(JD, T){
+    return normalizeDeg(280.46061837 + 360.98564736629*(JD-2451545.0) + 0.000387933*T*T - (Math.pow(T,3))/38710000);
+  }
+
+  const ZODIAC_SIGNS = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+  const PLANET_ORDER = ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu'];
+  const PLANET_GLYPHS = {Sun:'☉',Moon:'☽',Mars:'♂',Mercury:'☿',Jupiter:'♃',Venus:'♀',Saturn:'♄',Rahu:'☊',Ketu:'☋'};
+
+  function signOf(lonDeg){ return ZODIAC_SIGNS[Math.floor(normalizeDeg(lonDeg)/30)]; }
+
+  function computeNatalChart(payload){
+    const [y,mo,da] = payload.dob.split('-').map(Number);
+    const [hh,mm] = payload.tob.split(':').map(Number);
+    const hourLocal = hh + mm/60;
+    const hourUT = hourLocal - payload.utcOffset;
+    const JD = julianDay(y, mo, da, hourUT);
+    const T = (JD - 2451545.0) / 36525;
+
+    const earthHelio = heliocentric(ELEMENTS.EarthEMB, T);
+    const tropical = { Sun: sunLongitude(earthHelio), Moon: moonLongitude(T) };
+    ['Mercury','Venus','Mars','Jupiter','Saturn'].forEach(p=>{
+      tropical[p] = planetLongitude(p, T, earthHelio);
+    });
+    tropical.Rahu = meanNodeLongitude(T);
+    tropical.Ketu = normalizeDeg(tropical.Rahu + 180);
+
+    const yearDecimal = y + (mo-1)/12 + da/365;
+    const ayanamsa = lahiriAyanamsa(yearDecimal);
+    const eps = obliquity(T);
+    const GMST = gmst(JD, T);
+    const LST = normalizeDeg(GMST + payload.lon);
+    const ascTropical = ascendantLongitude(LST, payload.lat, eps);
+    const ascendantSidereal = normalizeDeg(ascTropical - ayanamsa);
+
+    const sidereal = {};
+    PLANET_ORDER.forEach(p => { sidereal[p] = normalizeDeg(tropical[p] - ayanamsa); });
+
+    const ascIndex = Math.floor(ascendantSidereal / 30);
+    const ascendantSign = ZODIAC_SIGNS[ascIndex];
+    const moonSign = signOf(sidereal.Moon);
+
+    const planetHouses = {};
+    PLANET_ORDER.forEach(p=>{
+      const signIndex = Math.floor(sidereal[p] / 30);
+      planetHouses[p] = ((signIndex - ascIndex + 12) % 12) + 1;
+    });
+
+    const nakSpan = 360/27;
+    const nakIndex = Math.floor(sidereal.Moon / nakSpan);
+    const posInNak = sidereal.Moon - nakIndex*nakSpan;
+    const pada = Math.floor(posInNak / (nakSpan/4)) + 1;
+
+    const birthDateObj = new Date(y, mo-1, da, hh, mm);
+    const dasha = computeDasha(birthDateObj, sidereal.Moon);
+
+    return {
+      ascendantSign, moonSign, ayanamsa, planetHouses, sidereal,
+      nakIndex, pada, dasha
+    };
+  }
+
+  /* ---------- Vimshottari Dasha ---------- */
+  const DASHA_ORDER = ['Ketu','Venus','Sun','Moon','Mars','Rahu','Jupiter','Saturn','Mercury'];
+  const DASHA_YEARS = {Ketu:7,Venus:20,Sun:6,Moon:10,Mars:7,Rahu:18,Jupiter:16,Saturn:19,Mercury:17};
+  const NAKSHATRA_NAMES = ["Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra","Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishta","Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati"];
+
+  function addYears(date, years){
+    return new Date(date.getTime() + years*365.25*24*3600*1000);
+  }
+
+  function computeDasha(birthDate, moonSiderealLon){
+    const span = 360/27;
+    const nakIndex = Math.floor(moonSiderealLon/span);
+    const posInNak = moonSiderealLon - nakIndex*span;
+    const fractionElapsed = posInNak/span;
+    const startLordIdx = nakIndex % 9;
+
+    const periods = [];
+    let lordIdx = startLordIdx;
+    let periodStart = new Date(birthDate);
+    let firstYears = DASHA_YEARS[DASHA_ORDER[lordIdx]] * (1 - fractionElapsed);
+    let periodEnd = addYears(periodStart, firstYears);
+    periods.push({lord: DASHA_ORDER[lordIdx], start: periodStart, end: periodEnd});
+    lordIdx = (lordIdx+1)%9;
+    let cursor = periodEnd;
+    for(let i=0;i<15;i++){
+      const yrs = DASHA_YEARS[DASHA_ORDER[lordIdx]];
+      const start = cursor;
+      const end = addYears(start, yrs);
+      periods.push({lord: DASHA_ORDER[lordIdx], start, end});
+      cursor = end;
+      lordIdx = (lordIdx+1)%9;
+    }
+    const now = new Date();
+    let current = periods.find(p => now >= p.start && now < p.end);
+    if(!current) current = now < periods[0].start ? periods[0] : periods[periods.length-1];
+    const idx = periods.indexOf(current);
+    const next = periods[idx+1];
+    return {current, next};
+  }
+
+  /* ================================================================
+     CITY / LOCATION LOOKUP  (name variants, lat, lon, standard UTC offset)
+     Covers major Indian cities plus major world cities. Falls back to
+     a broad regional match, then a default, if nothing matches.
+     ================================================================ */
+  const CITY_TABLE = [
+    [['delhi','new delhi'],28.6139,77.2090,5.5],[['mumbai','bombay'],19.0760,72.8777,5.5],
+    [['bangalore','bengaluru'],12.9716,77.5946,5.5],[['chennai','madras'],13.0827,80.2707,5.5],
+    [['kolkata','calcutta'],22.5726,88.3639,5.5],[['hyderabad'],17.3850,78.4867,5.5],
+    [['pune','poona'],18.5204,73.8567,5.5],[['ahmedabad'],23.0225,72.5714,5.5],
+    [['jaipur'],26.9124,75.7873,5.5],[['lucknow'],26.8467,80.9462,5.5],
+    [['chandigarh'],30.7333,76.7794,5.5],[['bhopal'],23.2599,77.4126,5.5],
+    [['patna'],25.5941,85.1376,5.5],[['ranchi'],23.3441,85.3096,5.5],
+    [['bhubaneswar'],20.2961,85.8245,5.5],[['guwahati'],26.1445,91.7362,5.5],
+    [['thiruvananthapuram','trivandrum'],8.5241,76.9366,5.5],[['kochi','cochin','ernakulam'],9.9312,76.2673,5.5],
+    [['coimbatore'],11.0168,76.9558,5.5],[['madurai'],9.9252,78.1198,5.5],
+    [['visakhapatnam','vizag'],17.6868,83.2185,5.5],[['vijayawada'],16.5062,80.6480,5.5],
+    [['nagpur'],21.1458,79.0882,5.5],[['indore'],22.7196,75.8577,5.5],
+    [['surat'],21.1702,72.8311,5.5],[['vadodara','baroda'],22.3072,73.1812,5.5],
+    [['kanpur'],26.4499,80.3319,5.5],[['varanasi','benares','banaras'],25.3176,82.9739,5.5],
+    [['amritsar'],31.6340,74.8723,5.5],[['ludhiana'],30.9010,75.8573,5.5],
+    [['jodhpur'],26.2389,73.0243,5.5],[['udaipur'],24.5854,73.7125,5.5],
+    [['agra'],27.1767,78.0081,5.5],[['meerut'],28.9845,77.7064,5.5],
+    [['nashik','nasik'],19.9975,73.7898,5.5],[['rajkot'],22.3039,70.8022,5.5],
+    [['mysore','mysuru'],12.2958,76.6394,5.5],[['mangalore','mangaluru'],12.9141,74.8560,5.5],
+    [['panaji','panjim','goa'],15.4909,73.8278,5.5],[['shimla'],31.1048,77.1734,5.5],
+    [['dehradun'],30.3165,78.0322,5.5],[['srinagar'],34.0837,74.7973,5.5],
+    [['jammu'],32.7266,74.8570,5.5],[['imphal'],24.8170,93.9368,5.5],
+    [['shillong'],25.5788,91.8933,5.5],[['aizawl'],23.7271,92.7176,5.5],
+    [['kohima'],25.6751,94.1086,5.5],[['itanagar'],27.0844,93.6053,5.5],
+    [['gangtok'],27.3389,88.6065,5.5],[['agartala'],23.8315,91.2868,5.5],
+    [['raipur'],21.2514,81.6296,5.5],[['faridabad'],28.4089,77.3178,5.5],
+    [['ghaziabad'],28.6692,77.4538,5.5],[['noida'],28.5355,77.3910,5.5],
+    [['gurgaon','gurugram'],28.4595,77.0266,5.5],[['thane'],19.2183,72.9781,5.5],
+    [['new york','nyc'],40.7128,-74.0060,-5],[['los angeles','la'],34.0522,-118.2437,-8],
+    [['chicago'],41.8781,-87.6298,-6],[['houston'],29.7604,-95.3698,-6],
+    [['san francisco'],37.7749,-122.4194,-8],[['toronto'],43.6532,-79.3832,-5],
+    [['vancouver'],49.2827,-123.1207,-8],[['mexico city'],19.4326,-99.1332,-6],
+    [['sao paulo'],-23.5505,-46.6333,-3],[['buenos aires'],-34.6037,-58.3816,-3],
+    [['london'],51.5074,-0.1278,0],[['paris'],48.8566,2.3522,1],
+    [['berlin'],52.5200,13.4050,1],[['madrid'],40.4168,-3.7038,1],
+    [['rome'],41.9028,12.4964,1],[['amsterdam'],52.3676,4.9041,1],
+    [['moscow'],55.7558,37.6173,3],[['dubai'],25.2048,55.2708,4],
+    [['abu dhabi'],24.4539,54.3773,4],[['doha'],25.2854,51.5310,3],
+    [['riyadh'],24.7136,46.6753,3],[['karachi'],24.8607,67.0011,5],
+    [['lahore'],31.5497,74.3436,5],[['islamabad'],33.6844,73.0479,5],
+    [['dhaka'],23.8103,90.4125,6],[['kathmandu'],27.7172,85.3240,5.75],
+    [['colombo'],6.9271,79.8612,5.5],[['male'],4.1755,73.5093,5],
+    [['kabul'],34.5553,69.2075,4.5],[['beijing'],39.9042,116.4074,8],
+    [['shanghai'],31.2304,121.4737,8],[['hong kong'],22.3193,114.1694,8],
+    [['tokyo'],35.6762,139.6503,9],[['seoul'],37.5665,126.9780,9],
+    [['singapore'],1.3521,103.8198,8],[['bangkok'],13.7563,100.5018,7],
+    [['kuala lumpur'],3.1390,101.6869,8],[['jakarta'],-6.2088,106.8456,7],
+    [['manila'],14.5995,120.9842,8],[['sydney'],-33.8688,151.2093,10],
+    [['melbourne'],-37.8136,144.9631,10],[['auckland'],-36.8485,174.7633,12],
+    [['cairo'],30.0444,31.2357,2],[['johannesburg'],-26.2041,28.0473,2],
+    [['lagos'],6.5244,3.3792,1],[['nairobi'],-1.2921,36.8219,3]
+  ];
+
+  const COUNTRY_FALLBACK = [
+    [['india','bharat'],28.6139,77.2090,5.5],[['usa','united states','america'],40.7128,-74.0060,-5],
+    [['uk','united kingdom','england','britain'],51.5074,-0.1278,0],[['canada'],43.6532,-79.3832,-5],
+    [['australia'],-33.8688,151.2093,10],[['pakistan'],33.6844,73.0479,5],
+    [['bangladesh'],23.8103,90.4125,6],[['nepal'],27.7172,85.3240,5.75],
+    [['sri lanka'],6.9271,79.8612,5.5],[['china'],39.9042,116.4074,8],
+    [['japan'],35.6762,139.6503,9],[['germany'],52.5200,13.4050,1],
+    [['france'],48.8566,2.3522,1],[['uae','emirates'],25.2048,55.2708,4],
+    [['saudi'],24.7136,46.6753,3],[['singapore'],1.3521,103.8198,8],
+    [['malaysia'],3.1390,101.6869,8],[['nigeria'],6.5244,3.3792,1],
+    [['south africa'],-26.2041,28.0473,2],[['russia'],55.7558,37.6173,3],
+    [['brazil'],-23.5505,-46.6333,-3],[['mexico'],19.4326,-99.1332,-6]
+  ];
+
+  function nameMatches(token, name){
+    if(token === name) return true;
+    if(token.length < 4 || name.length < 4) return false; // short strings (la, nyc...) must match exactly, never as a substring
+    return token.indexOf(name) !== -1 || name.indexOf(token) !== -1;
+  }
+
+  function locateBirthPlace(placeText){
+    const clean = placeText.toLowerCase().replace(/[^a-z, ]/g,'').trim();
+    const tokens = clean.split(',').map(s=>s.trim()).filter(Boolean);
+    const primary = tokens[0] || clean;
+
+    for(const [names, lat, lon, tz] of CITY_TABLE){
+      if(names.some(n => nameMatches(primary, n))){
+        return {lat, lon, utcOffset: tz, matched:true, matchLevel:'city'};
+      }
+    }
+    for(const tok of tokens){
+      for(const [names, lat, lon, tz] of CITY_TABLE){
+        if(names.some(n => nameMatches(tok, n))){
+          return {lat, lon, utcOffset: tz, matched:true, matchLevel:'city'};
+        }
+      }
+    }
+    for(const tok of tokens){
+      for(const [names, lat, lon, tz] of COUNTRY_FALLBACK){
+        if(names.some(n => nameMatches(tok, n))){
+          return {lat, lon, utcOffset: tz, matched:true, matchLevel:'country'};
+        }
+      }
+    }
+    return {lat:28.6139, lon:77.2090, utcOffset:5.5, matched:false, matchLevel:'default'};
+  }
+
+  /* ================================================================
+     NUMEROLOGY
+     ================================================================ */
+  const CHALDEAN = {
+    a:1,i:1,j:1,q:1,y:1, b:2,k:2,r:2, c:3,g:3,l:3,s:3, d:4,m:4,t:4,
+    e:5,h:5,n:5,x:5, u:6,v:6,w:6, o:7,z:7, f:8,p:8
+  };
+
+  function reduceDigits(n){
+    n = Math.abs(Math.round(n));
+    while(n > 9){ n = String(n).split('').reduce((a,b)=>a+Number(b),0); }
+    return n || 0;
+  }
+  function calcMulank(dateStr){ return reduceDigits(Number(dateStr.split('-')[2])); }
+  function calcBhagyank(dateStr){
+    const digits = dateStr.replace(/-/g,'');
+    return reduceDigits(digits.split('').reduce((a,b)=>a+Number(b),0));
+  }
+  function calcNamank(name){
+    let sum = 0;
+    for(const ch of name.toLowerCase()){ if(CHALDEAN[ch]) sum += CHALDEAN[ch]; }
+    return reduceDigits(sum) || 1;
+  }
+
+  const mulankMeanings = {
+    1:"Driven and self-starting, you lead by doing rather than waiting to be asked. Independence matters to you more than comfort.",
+    2:"Sensitive and cooperative, you read a room before you speak. Partnerships bring out your best work.",
+    3:"Expressive and quick-witted, you turn ideas into words easily. People remember your energy in a conversation.",
+    4:"Grounded and methodical, you build things that last. Structure calms you where chaos drains you.",
+    5:"Restless and curious, you need variety to feel alive. Routine wears on you faster than most.",
+    6:"Nurturing and responsible, you naturally take care of the people around you, sometimes before yourself.",
+    7:"Reflective and private, you think deeply before you act, and you trust your own analysis over the crowd's.",
+    8:"Ambitious and pragmatic, you're comfortable with power and money as tools, not taboos.",
+    9:"Compassionate and idea-driven, you're pulled toward causes bigger than your own life."
+  };
+  const bhagyankMeanings = {
+    1:"Your path runs through leadership. Life keeps placing you at the front, whether or not you asked to be there.",
+    2:"Your path runs through partnership. The right collaborations, more than solo effort, tend to move your life forward.",
+    3:"Your path runs through creativity and voice. Opportunities often arrive through writing, speaking, or performing.",
+    4:"Your path runs through discipline. Slow, consistent effort pays you back more than any shortcut does.",
+    5:"Your path runs through change. Travel, new environments, and reinvention show up again and again in your story.",
+    6:"Your path runs through duty and relationships. Family, community, or care work shape your major life decisions.",
+    7:"Your path runs through inner work. Solitude, study, and introspection lead you to your biggest breakthroughs.",
+    8:"Your path runs through material mastery. Business, finance, or authority roles are where your destiny tends to land.",
+    9:"Your path runs through service. You're likely to find fulfilment doing work that helps far beyond yourself."
+  };
+  const namankMeanings = {
+    1:"Your name carries the vibration of independence — it reads as capable and self-directed to others.",
+    2:"Your name carries the vibration of harmony — people find you easy to approach and easy to trust.",
+    3:"Your name carries the vibration of expression — it lends you natural charm in conversation.",
+    4:"Your name carries the vibration of stability — others read you as dependable from the start.",
+    5:"Your name carries the vibration of movement — it gives you a magnetic, adaptable first impression.",
+    6:"Your name carries the vibration of warmth — people instinctively bring their problems to you.",
+    7:"Your name carries the vibration of depth — others sense there's more going on beneath your surface.",
+    8:"Your name carries the vibration of authority — it gives you natural credibility in rooms that matter.",
+    9:"Your name carries the vibration of idealism — people associate you with bigger purpose."
+  };
+
+  /* ================================================================
+     TRADITIONAL LOOKUPS for lucky attributes and fallback text
+     ================================================================ */
+  const SIGN_TRAIT = {
+    Aries:"bold and quick to act", Taurus:"steady and comfort-seeking",
+    Gemini:"curious and quick-thinking", Cancer:"protective and emotionally attuned",
+    Leo:"warm and naturally magnetic", Virgo:"precise and quietly diligent",
+    Libra:"diplomatic and relationship-focused", Scorpio:"intense and deeply private",
+    Sagittarius:"adventurous and freedom-loving", Capricorn:"disciplined and long-game minded",
+    Aquarius:"independent and idea-driven", Pisces:"intuitive and imaginative"
+  };
+  const SIGN_RULER = {
+    Aries:"Mars", Taurus:"Venus", Gemini:"Mercury", Cancer:"Moon", Leo:"Sun", Virgo:"Mercury",
+    Libra:"Venus", Scorpio:"Mars", Sagittarius:"Jupiter", Capricorn:"Saturn", Aquarius:"Saturn", Pisces:"Jupiter"
+  };
+  const SIGN_COLOR = {
+    Aries:"Red", Taurus:"Ivory", Gemini:"Green", Cancer:"Silvery white", Leo:"Gold", Virgo:"Green",
+    Libra:"Soft blue", Scorpio:"Maroon", Sagittarius:"Yellow", Capricorn:"Deep blue", Aquarius:"Electric blue", Pisces:"Sea green"
+  };
+  const PLANET_WEEKDAY = {Sun:"Sunday",Moon:"Monday",Mars:"Tuesday",Mercury:"Wednesday",Jupiter:"Thursday",Venus:"Friday",Saturn:"Saturday",Rahu:"Saturday",Ketu:"Tuesday"};
+  const PLANET_GEMSTONE = {Sun:"Ruby",Moon:"Pearl",Mars:"Red Coral",Mercury:"Emerald",Jupiter:"Yellow Sapphire",Venus:"Diamond",Saturn:"Blue Sapphire",Rahu:"Hessonite",Ketu:"Cat's Eye"};
+  const PLANET_REMEDY = {
+    Sun:"offering water to the rising sun and building steady confidence with father figures or authority",
+    Moon:"a calm bedtime routine and being gentle with your own emotions",
+    Mars:"channelling energy into exercise or disciplined physical activity",
+    Mercury:"clear communication and continued learning",
+    Jupiter:"studying, teaching, or supporting a mentor figure",
+    Venus:"nurturing creativity, beauty, and balance in relationships",
+    Saturn:"patience, discipline, and consistent long-term effort",
+    Rahu:"staying grounded and avoiding shortcuts in ambition",
+    Ketu:"quiet reflection and letting go of what no longer serves you"
+  };
+  const NAKSHATRA_LORD_CYCLE = ['Ketu','Venus','Sun','Moon','Mars','Rahu','Jupiter','Saturn','Mercury'];
+
+  function articleFor(word){ return /^[aeiou]/i.test(word) ? 'an' : 'a'; }
+
+  function computeLuckyAttributes(chart, mulank){
+    const lagnaLord = SIGN_RULER[chart.ascendantSign];
+    return {
+      luckyColor: SIGN_COLOR[chart.ascendantSign],
+      luckyNumber: String(mulank || 1),
+      luckyDay: PLANET_WEEKDAY[lagnaLord],
+      gemstone: PLANET_GEMSTONE[lagnaLord],
+      lagnaLord
+    };
+  }
+
+  /* ================================================================
+     CHART WHEEL (SVG)
+     ================================================================ */
+  function polar(cx, cy, r, angleDeg){
+    const a = (angleDeg - 90) * Math.PI / 180;
+    return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+  }
+  function sectorPath(cx, cy, rOuter, rInner, startAngle, endAngle){
+    const p1 = polar(cx, cy, rOuter, startAngle);
+    const p2 = polar(cx, cy, rOuter, endAngle);
+    const p3 = polar(cx, cy, rInner, endAngle);
+    const p4 = polar(cx, cy, rInner, startAngle);
+    const largeArc = (endAngle - startAngle) > 180 ? 1 : 0;
+    return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)} L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)} A ${rInner} ${rInner} 0 ${largeArc} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)} Z`;
+  }
+
+  function buildWheel(ascendantSign, planetHouses){
+    const cx = 200, cy = 200, rOuter = 178, rInner = 66, rLabel = 150, rSign = 118, rPlanet = 88;
+    let ascIndex = ZODIAC_SIGNS.indexOf(ascendantSign);
+    if(ascIndex < 0) ascIndex = 0;
+
+    const houseOfPlanet = {};
+    PLANET_ORDER.forEach(p => { houseOfPlanet[p] = planetHouses[p] || 1; });
+
+    let svg = `<svg viewBox="0 0 400 400" role="img" aria-label="Chart wheel showing planets across twelve houses">`;
+    svg += `<circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="none" stroke="var(--line-bright)" stroke-width="1"/>`;
+    svg += `<circle cx="${cx}" cy="${cy}" r="${rInner}" fill="none" stroke="var(--line)" stroke-width="1"/>`;
+
+    for(let h=0; h<12; h++){
+      const start = h*30, end = start+30;
+      const sign = ZODIAC_SIGNS[(ascIndex + h) % 12];
+      const fill = h % 2 === 0 ? 'rgba(201,162,75,0.05)' : 'rgba(178,85,105,0.05)';
+      svg += `<path d="${sectorPath(cx,cy,rOuter,rInner,start,end)}" fill="${fill}" stroke="var(--line)" stroke-width="1"/>`;
+
+      const mid = start + 15;
+      const labelPt = polar(cx, cy, rLabel, mid);
+      const signPt = polar(cx, cy, rSign, mid);
+      svg += `<text x="${labelPt.x.toFixed(1)}" y="${labelPt.y.toFixed(1)}" fill="var(--gold-bright)" font-family="Space Mono, monospace" font-size="11" text-anchor="middle" dominant-baseline="middle">${h+1}</text>`;
+      svg += `<text x="${signPt.x.toFixed(1)}" y="${signPt.y.toFixed(1)}" fill="var(--muted)" font-family="Inter, sans-serif" font-size="8.5" text-anchor="middle" dominant-baseline="middle">${sign}</text>`;
+
+      const planetsHere = PLANET_ORDER.filter(p => houseOfPlanet[p] === h+1);
+      planetsHere.forEach((p, idx) => {
+        const spread = (idx - (planetsHere.length-1)/2) * 14;
+        const angle = mid + spread * 0.35;
+        const pt = polar(cx, cy, rPlanet, angle);
+        svg += `<text x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" fill="var(--moon)" font-family="Space Mono, monospace" font-size="15" text-anchor="middle" dominant-baseline="middle">${PLANET_GLYPHS[p]}</text>`;
+      });
+    }
+
+    svg += `<circle cx="${cx}" cy="${cy}" r="${rInner-2}" fill="var(--bg-soft)" stroke="none"/>`;
+    svg += `<text x="${cx}" y="${cy-6}" fill="var(--gold-bright)" font-family="Cinzel, serif" font-size="13" text-anchor="middle">Lagna</text>`;
+    svg += `<text x="${cx}" y="${cy+14}" fill="var(--muted)" font-family="Inter, sans-serif" font-size="10" text-anchor="middle">${ascendantSign}</text>`;
+    svg += `</svg>`;
+    return svg;
+  }
+
+  /* ================================================================
+     FORM + VALIDATION
+     ================================================================ */
+  const form = document.getElementById('birth-form');
+  const nameInput = document.getElementById('full-name');
+  const dobInput = document.getElementById('dob');
+  const tobInput = document.getElementById('tob');
+  const placeInput = document.getElementById('place');
+  const submitBtn = document.getElementById('submit-btn');
+  const results = document.getElementById('results');
+
+  function setInvalid(fieldId, invalid){
+    document.getElementById(fieldId).classList.toggle('invalid', invalid);
+  }
+
+  function validate(){
+    let ok = true;
+    const name = nameInput.value.trim();
+    if(name.length < 2 || !/[a-zA-Z]/.test(name)){ setInvalid('field-name', true); ok = false; } else setInvalid('field-name', false);
+
+    const dob = dobInput.value;
+    const today = new Date().toISOString().split('T')[0];
+    if(!dob || dob > today || Number(dob.split('-')[0]) < 1900){ setInvalid('field-dob', true); ok = false; } else setInvalid('field-dob', false);
+
+    if(!tobInput.value){ setInvalid('field-tob', true); ok = false; } else setInvalid('field-tob', false);
+
+    const place = placeInput.value.trim();
+    if(place.length < 2){ setInvalid('field-place', true); ok = false; } else setInvalid('field-place', false);
+
+    return ok;
+  }
+
+  function formatTime12(t){
+    const [h,m] = t.split(':').map(Number);
+    const period = h >= 12 ? 'PM' : 'AM';
+    const h12 = ((h % 12) || 12);
+    return `${h12}:${String(m).padStart(2,'0')} ${period}`;
+  }
+  function formatDateLong(d){
+    const dt = new Date(d + 'T00:00:00');
+    return dt.toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+  }
+  function formatDateShort(d){
+    return d.toLocaleDateString('en-US', { year:'numeric', month:'short' });
+  }
+
+  function renderNumerology(mulank, bhagyank, namank){
+    document.getElementById('numerology-grid').innerHTML = `
+      <div class="numcard">
+        <div class="label">Mulank · Root Number</div>
+        <div class="value">${mulank}</div>
+        <p class="desc">${mulankMeanings[mulank]}</p>
+      </div>
+      <div class="numcard">
+        <div class="label">Bhagyank · Life Path</div>
+        <div class="value">${bhagyank}</div>
+        <p class="desc">${bhagyankMeanings[bhagyank]}</p>
+      </div>
+      <div class="numcard">
+        <div class="label">Namank · Name Number</div>
+        <div class="value">${namank}</div>
+        <p class="desc">${namankMeanings[namank]}</p>
+      </div>
+    `;
+  }
+
+  function renderChartFacts(chart, location){
+    document.getElementById('asc-line').textContent = `Ascendant (Lagna): ${chart.ascendantSign} · Moon sign: ${chart.moonSign}`;
+    document.getElementById('wheel-wrap').innerHTML = buildWheel(chart.ascendantSign, chart.planetHouses);
+
+    const nakName = NAKSHATRA_NAMES[chart.nakIndex];
+    const nakLord = NAKSHATRA_LORD_CYCLE[chart.nakIndex % 9];
+    document.getElementById('nakshatra-line').textContent = `Birth nakshatra: ${nakName}, pada ${chart.pada}, ruled by ${nakLord}.`;
+
+    document.getElementById('info-grid').innerHTML = `
+      <div class="infocard"><div class="ilabel">Nakshatra</div><div class="ivalue">${nakName}</div><div class="isub">Pada ${chart.pada} · Lord ${nakLord}</div></div>
+      <div class="infocard"><div class="ilabel">Ayanamsa</div><div class="ivalue">${chart.ayanamsa.toFixed(2)}°</div><div class="isub">Lahiri (sidereal)</div></div>
+      <div class="infocard"><div class="ilabel">Current Mahadasha</div><div class="ivalue">${chart.dasha.current.lord}</div><div class="isub">since ${formatDateShort(chart.dasha.current.start)}</div></div>
+      <div class="infocard"><div class="ilabel">Next Mahadasha</div><div class="ivalue">${chart.dasha.next.lord}</div><div class="isub">from ${formatDateShort(chart.dasha.next.start)}</div></div>
+    `;
+
+    const hintEl = document.getElementById('location-hint');
+    if(location.matchLevel === 'default'){
+      hintEl.textContent = "We couldn't pinpoint that location, so this chart uses an approximate one — name a well-known city for a more precise ascendant.";
+    } else if(location.matchLevel === 'country'){
+      hintEl.textContent = "We matched this to a country-level location — name a specific city for a more precise ascendant.";
+    } else {
+      hintEl.textContent = "";
+    }
+  }
+
+  function renderLucky(lucky){
+    document.getElementById('lucky-strip').innerHTML = `
+      <div class="chip">Colour <b>${lucky.luckyColor}</b></div>
+      <div class="chip">Number <b>${lucky.luckyNumber}</b></div>
+      <div class="chip">Day <b>${lucky.luckyDay}</b></div>
+      <div class="chip">Gemstone <b>${lucky.gemstone}</b></div>
+      <div class="chip">Lagna lord <b>${lucky.lagnaLord}</b></div>
+    `;
+  }
+
+  function renderReadingText(text){
+    const grid = document.getElementById('reading-grid');
+    grid.innerHTML = `
+      <div class="rcard"><h4>Personality</h4><p>${text.personality}</p></div>
+      <div class="rcard"><h4>Love &amp; Relationships</h4><p>${text.love}</p></div>
+      <div class="rcard"><h4>Marriage</h4><p>${text.marriage}</p></div>
+      <div class="rcard"><h4>Career</h4><p>${text.career}</p></div>
+      <div class="rcard"><h4>Finance</h4><p>${text.finance}</p></div>
+      <div class="rcard"><h4>Health</h4><p>${text.health}</p></div>
+      <div class="rcard"><h4>Remedies</h4><p>${text.remedies}</p></div>
+      <div class="rcard wide"><h4>Year Ahead</h4><p>${text.yearAhead}</p></div>
+    `;
+    grid.classList.remove('hidden');
+  }
+
+  /* ================================================================
+     API CALL — interpretation only, grounded in the real computed chart
+     ================================================================ */
+  const loadingMessages = [
+    "Writing your interpretation…",
+    "Weighing your dasha and houses…",
+    "Consulting the nakshatra's nature…",
+    "Drafting your reading…"
+  ];
+  let loadingInterval = null;
+  function startLoadingMessages(){
+    const el = document.getElementById('loading-text');
+    let i = 0; el.textContent = loadingMessages[0];
+    loadingInterval = setInterval(() => { i = (i+1) % loadingMessages.length; el.textContent = loadingMessages[i]; }, 1400);
+  }
+  function stopLoadingMessages(){ if(loadingInterval) clearInterval(loadingInterval); loadingInterval = null; }
+
+  function buildPrompt(payload, chart, lucky){
+    const nakName = NAKSHATRA_NAMES[chart.nakIndex];
+    const houseList = PLANET_ORDER.map(p => `${p} in house ${chart.planetHouses[p]}`).join(', ');
+
+    const system = `You are a warm, precise Vedic astrologer writing for a web app called Nakshatra.
+You are given a person's REAL, already-calculated sidereal birth chart (ascendant, moon sign, nakshatra, house placements of all nine grahas, and current Vimshottari dasha). Do not invent or change any of these facts — only interpret them.
+
+Respond with ONLY one valid JSON object, minified, no markdown fences, no commentary before or after.
+Keep the ENTIRE response under 700 tokens. A short, complete, valid JSON object is far better than a longer truncated one.
+Every field must be exactly ONE sentence, under 22 words, referencing at least one specific chart fact (a house placement, the ascendant, the nakshatra, or the current dasha lord) where natural.
+
+Required JSON keys, all strings: "personality","love","marriage","career","finance","health","remedies","yearAhead".`;
+
+    const user = `Real birth chart facts (already calculated — treat as ground truth):
+Name: ${payload.name}
+Ascendant (Lagna): ${chart.ascendantSign}
+Moon sign: ${chart.moonSign}
+Nakshatra: ${nakName}, pada ${chart.pada}
+House placements: ${houseList}
+Current Mahadasha: ${chart.dasha.current.lord}
+Mulank: ${payload.mulank}, Bhagyank: ${payload.bhagyank}, Namank: ${payload.namank}
+Lagna lord: ${lucky.lagnaLord}
+
+Write the 8-field JSON reading now, grounded in these exact facts.`;
+
+    return { system, user };
+  }
+
+  async function callClaude(payload, chart, lucky, retryNote){
+    const { system, user } = buildPrompt(payload, chart, lucky);
+    const finalUser = retryNote ? (user + `\n\n${retryNote}`) : user;
+
+    const response = await fetch("/api/reading", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ system, user: finalUser })
+    });
+
+    const data = await response.json().catch(() => null);
+    if(!response.ok){
+      throw new Error((data && data.error) || ("api_status_" + response.status));
+    }
+    if(!data || !data.text){
+      throw new Error("empty_response");
+    }
+    return data.text;
+  }
+
+  function balanceJson(raw){
+    let depthCurly = 0, depthSquare = 0, inStr = false, esc = false;
+    for(let i=0; i<raw.length; i++){
+      const c = raw[i];
+      if(inStr){
+        if(esc){ esc = false; }
+        else if(c === '\\'){ esc = true; }
+        else if(c === '"'){ inStr = false; }
+      } else {
+        if(c === '"') inStr = true;
+        else if(c === '{') depthCurly++;
+        else if(c === '}') depthCurly--;
+        else if(c === '[') depthSquare++;
+        else if(c === ']') depthSquare--;
+      }
+    }
+    let fixed = raw.replace(/,\s*$/, '');
+    if(inStr) fixed += '"';
+    fixed = fixed.replace(/,\s*$/, '');
+    fixed += ']'.repeat(Math.max(0, depthSquare));
+    fixed += '}'.repeat(Math.max(0, depthCurly));
+    return fixed.replace(/,\s*([}\]])/g, '$1');
+  }
+
+  function extractJson(text){
+    let t = text.trim();
+    t = t.replace(/^```json/i, '').replace(/^```/, '').replace(/```$/, '').trim();
+    const firstBrace = t.indexOf('{');
+    if(firstBrace === -1) throw new Error("no_json_found");
+    const lastBrace = t.lastIndexOf('}');
+    let candidate = lastBrace > firstBrace ? t.substring(firstBrace, lastBrace + 1) : t.substring(firstBrace);
+    try{ return JSON.parse(candidate); }
+    catch(e){ return JSON.parse(balanceJson(t.substring(firstBrace))); }
+  }
+
+  function validReadingText(obj){
+    const keys = ['personality','love','marriage','career','finance','health','remedies','yearAhead'];
+    return keys.every(k => obj[k] && typeof obj[k] === 'string');
+  }
+
+  async function getReadingText(payload, chart, lucky){
+    const attempts = [
+      () => callClaude(payload, chart, lucky),
+      () => callClaude(payload, chart, lucky, "IMPORTANT: your previous response was not valid, complete JSON. Return ONLY a complete, minified JSON object with all 8 keys, each a single sentence under 22 words."),
+      () => callClaude(payload, chart, lucky, "Your last two responses failed to parse. This attempt matters: return ONLY the JSON object, keep every field under 15 words, and make sure the final character is a closing brace.")
+    ];
+    let lastErr = null;
+    for(const attempt of attempts){
+      try{
+        const text = await attempt();
+        const parsed = extractJson(text);
+        if(validReadingText(parsed)) return parsed;
+        lastErr = new Error("invalid_schema");
+      }catch(e){ lastErr = e; }
+    }
+    throw lastErr || new Error("unknown_reading_error");
+  }
+
+  /* ---------- local fallback interpretation, built on the REAL chart ---------- */
+  function generateLocalReadingText(payload, chart, lucky){
+    const first = payload.name.split(' ')[0];
+    const asc = chart.ascendantSign, moon = chart.moonSign;
+    const ascArt = articleFor(asc), moonArt = articleFor(moon);
+    const traitArt = articleFor(SIGN_TRAIT[moon]);
+    const dashaLord = chart.dasha.current.lord;
+    const nakName = NAKSHATRA_NAMES[chart.nakIndex];
+    const marsHouse = chart.planetHouses.Mars;
+    const jupHouse = chart.planetHouses.Jupiter;
+    const venusHouse = chart.planetHouses.Venus;
+    const saturnHouse = chart.planetHouses.Saturn;
+
+    return {
+      personality: `With ${asc} rising and ${moonArt} ${moon} Moon in your ${nakName} nakshatra, ${first} tends to be ${SIGN_TRAIT[asc]}, with ${traitArt} ${SIGN_TRAIT[moon]} undercurrent.`,
+      love: `Venus sits in your ${venusHouse}${ordinalSuffix(venusHouse)} house, shaping a love life that grows through ${SIGN_TRAIT[moon]} emotional honesty rather than grand gestures.`,
+      marriage: `With Jupiter placed in your ${jupHouse}${ordinalSuffix(jupHouse)} house, partnership themes tend to mature slowly, rewarding patience over rushing into commitment.`,
+      career: `Mars in your ${marsHouse}${ordinalSuffix(marsHouse)} house pushes ${first} toward work where being ${SIGN_TRAIT[asc]} is an asset, especially during a ${dashaLord} dasha.`,
+      finance: `Saturn's placement in your ${saturnHouse}${ordinalSuffix(saturnHouse)} house favors wealth built through discipline and patience over any shortcut.`,
+      health: `${moonArt === 'an' ? 'An' : 'A'} ${moon} Moon asks ${first} to protect routines around rest and stress, since emotional balance shows up quickly in the body.`,
+      remedies: `Traditional practice ties your current ${dashaLord} period to ${PLANET_REMEDY[dashaLord]}.`,
+      yearAhead: `Running through a ${dashaLord} Mahadasha, the year ahead favors steady progress in whatever ${first} commits to with real follow-through.`
+    };
+  }
+
+  function ordinalSuffix(n){
+    const s = ["th","st","nd","rd"], v = n % 100;
+    return s[(v-20)%10] || s[v] || s[0];
+  }
+
+  /* ================================================================
+     SUBMIT FLOW
+     ================================================================ */
+  let lastState = null;
+
+  async function runReadingFetch(payload, chart, lucky){
+    const loadingEl = document.getElementById('chart-loading');
+    const errorEl = document.getElementById('chart-error');
+    const fallbackNotice = document.getElementById('fallback-notice');
+    const readingGrid = document.getElementById('reading-grid');
+
+    errorEl.classList.add('hidden');
+    fallbackNotice.classList.add('hidden');
+    readingGrid.classList.add('hidden');
+    loadingEl.classList.remove('hidden');
+    startLoadingMessages();
+
+    try{
+      const text = await getReadingText(payload, chart, lucky);
+      stopLoadingMessages();
+      loadingEl.classList.add('hidden');
+      renderReadingText(text);
+    }catch(apiErr){
+      console.error('Nakshatra: AI interpretation failed, using local template on the real chart.', apiErr);
+      stopLoadingMessages();
+      loadingEl.classList.add('hidden');
+      try{
+        const localText = generateLocalReadingText(payload, chart, lucky);
+        renderReadingText(localText);
+        fallbackNotice.classList.remove('hidden');
+      }catch(fallbackErr){
+        console.error('Nakshatra: local fallback text also failed.', fallbackErr);
+        errorEl.classList.remove('hidden');
+      }
+    }
+  }
+
+  document.getElementById('retry-btn').addEventListener('click', () => {
+    if(lastState) runReadingFetch(lastState.payload, lastState.chart, lastState.lucky);
+  });
+  document.getElementById('retry-live-btn').addEventListener('click', () => {
+    if(lastState) runReadingFetch(lastState.payload, lastState.chart, lastState.lucky);
+  });
+  document.getElementById('reset-btn').addEventListener('click', () => {
+    results.classList.add('hidden');
+    form.reset();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+    if(!validate()) return;
+
+    const name = nameInput.value.trim();
+    const dob = dobInput.value;
+    const tob = tobInput.value;
+    const place = placeInput.value.trim();
+
+    const mulank = calcMulank(dob);
+    const bhagyank = calcBhagyank(dob);
+    const namank = calcNamank(name);
+    const location = locateBirthPlace(place);
+
+    const payload = { name, dob, tob, place, mulank, bhagyank, namank, lat: location.lat, lon: location.lon, utcOffset: location.utcOffset };
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Casting…';
+
+    document.getElementById('results-name').textContent = name + "'s Chart";
+    document.getElementById('results-meta').textContent =
+      `Born ${formatDateLong(dob)} at ${formatTime12(tob)} · ${place}`;
+
+    renderNumerology(mulank, bhagyank, namank);
+
+    const chart = computeNatalChart(payload);
+    const lucky = computeLuckyAttributes(chart, mulank);
+    renderChartFacts(chart, location);
+    renderLucky(lucky);
+
+    lastState = { payload, chart, lucky };
+
+    results.classList.remove('hidden');
+    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Reveal My Chart';
+
+    await runReadingFetch(payload, chart, lucky);
+  });
+
+})();
+</script>
+</body>
+</html>
